@@ -1,6 +1,35 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.4.0 (2026-12-14)
+
+`cadbuildr-tslot` moves into this package.
+
+### Moved
+
+- `cadbuildr.tslot` -> `cadbuildr.frames.tslot` (whole package: catalogs,
+  connectors, frames, panels, motion, projects, examples). Tests are in
+  `tests/tslot/`, the helper scripts in `scripts/tslot/`.
+- T-slot library items now have the ids `frames.tslot:<Class>` (was
+  `tslot:<Class>`), with a new entry point `frames.tslot`. The frames items
+  keep `frames:<Class>`.
+- `numpy` is a declared dependency (the T-slot joints and connectors use it).
+
+### Changed
+
+- Works with `cadbuildr-foundation` 0.4 (`>=0.3.0,<0.5.0`); installing it no
+  longer downgrades Foundation.
+- New optional extra `bom` (`cadbuildr-bom`): weld totals go into the bill of
+  materials when it is installed.
+
+### Deprecated
+
+- `import cadbuildr.tslot` / `from cadbuildr import tslot`: still works for
+  this release (same module objects, `DeprecationWarning`), removed in the
+  next one. Import `cadbuildr.frames.tslot` instead.
+- The `cadbuildr-tslot` PyPI package: its last release (0.3.0) will only
+  depend on `cadbuildr-frames>=0.4.0`. 0.1.0 / 0.2.0 stay installable.
+
+## 0.3.0
 
 ### Welded and fabricated frames
 
@@ -29,7 +58,7 @@
   their masses and miter long points change slightly (closer to the
   catalogue). `RHS` designations read height x width (`RHS 100x50x4`).
 
-### Sync from the monorepo (Nov-27 refactor)
+### Library configurables and standard sections
 
 - Library configurables: 12 standard `*Member` parts (one configuration per
   table row), `BasePlate`, `TriangularGusset` and the parametric
@@ -46,8 +75,6 @@
 - `Frame.weight`, `Frame.total_length`, `Frame.stock_plan` (first-fit
   decreasing, kerf).
 - Requires `cadbuildr-foundation>=0.3.0,<0.4.0`.
-- `uv.lock` removed until foundation 0.3.0 is on PyPI (the old lock pinned
-  0.2.21 and no longer resolves); CI installs foundation from git meanwhile.
 
 ## 0.2.0
 

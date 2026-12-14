@@ -1,19 +1,29 @@
 [project]
+keywords = ["cadbuildr", "cad", "cad-as-code", "parametric-cad", "3d-modeling"]
+classifiers = ["Intended Audience :: Developers", "Intended Audience :: Manufacturing", "Programming Language :: Python :: 3", "Topic :: Multimedia :: Graphics :: 3D Modeling", "Topic :: Scientific/Engineering"]
 name = "cadbuildr-frames"
-version = "0.3.0"
-description = "Structural and woodworking frames (weldments) on CADbuildr foundation: profiles swept along a skeleton, corner trims, gussets, end caps and a cut list"
+version = "0.4.0"
+description = "Structural, woodworking and T-slot frames on CADbuildr foundation: profiles swept along a skeleton, corner trims, gussets, end caps and a cut list; aluminium T-slot framing (80/20, Bosch Rexroth, item) with connectors, doors, linear bearings, BOM and stock cut plans"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10.0,<4.0.0"
 authors = [
     {name = "CADbuildr Team"},
 ]
 dependencies = [
-    "cadbuildr-foundation>=0.3.0,<0.4.0",
+    "cadbuildr-foundation>=0.3.0,<0.5.0",
+    "numpy>=1.24",
 ]
 
-# Library discovery (cadbuildr.foundation.library): id = "frames".
+[project.optional-dependencies]
+# Weld totals as BOM lines (Frame.refresh_bom_lines); skipped when absent.
+bom = ["cadbuildr-bom>=0.2.0,<0.4.0"]
+
+# Library discovery (cadbuildr.foundation.library): id = "frames"; the T-slot
+# sub-library (ex cadbuildr-tslot) has its own id "frames.tslot".
 [project.entry-points."cadbuildr.libraries"]
 frames = "cadbuildr.frames"
+"frames.tslot" = "cadbuildr.frames.tslot"
 
 [dependency-groups]
 dev = [
@@ -30,3 +40,9 @@ requires = [
     "hatchling>=1.27.0",
 ]
 build-backend = "hatchling.build"
+
+[project.urls]
+Homepage = "https://cadbuildr.com"
+Documentation = "https://documentation.cadbuildr.com"
+Repository = "https://github.com/cadbuildr/frames"
+Changelog = "https://github.com/cadbuildr/frames/blob/master/CHANGELOG.md"

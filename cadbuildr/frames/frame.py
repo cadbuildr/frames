@@ -264,7 +264,7 @@ class FrameMember(_LocalPart):
           along that face.
 
         Anchors a connector's ``prepare_member`` already added under the same
-        name (e.g. ``cadbuildr-tslot``'s ``end_a``) are kept. Called by
+        name (e.g. the T-slot library's ``end_a``) are kept. Called by
         ``Frame`` for every member; idempotent.
         """
         m = self.member_layout

@@ -29,7 +29,10 @@ from cadbuildr.frames import (
 )
 
 MANIFEST = get_manifest("cadbuildr.frames")
-ITEMS = {i["id"]: i for i in MANIFEST["items"]}
+# The manifest walks every sub-module, so it also lists the T-slot
+# sub-library (frames.tslot:<Class>, tested in tests/tslot). These tests
+# cover the frames items only.
+ITEMS = {i["id"]: i for i in MANIFEST["items"] if i["id"].startswith("frames:")}
 
 
 def test_manifest_lists_members_plates_and_frames():

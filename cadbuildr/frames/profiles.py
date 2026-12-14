@@ -64,7 +64,9 @@ class Profile:
     def inner(self, sketch: Sketch) -> Any | None:
         return None
 
-    def outline(self) -> tuple[list[tuple[float, float]], list[tuple[float, float]] | None]:
+    def outline(
+        self,
+    ) -> tuple[list[tuple[float, float]], list[tuple[float, float]] | None]:
         """The outer (and inner, for hollow sections) outline as points in
         (u, v), arcs densified — what weld lengths and section properties
         are computed from."""
@@ -485,7 +487,7 @@ class IBeam(PolygonProfile):
 
 
 # Actual (dressed) sizes of North American dimensional lumber, in inches
-# (thickness, depth) — same table as cadbuildr.wood.standards.
+# (thickness, depth) — same table as cadbuildr.architecture.timber.standards.
 LUMBER_SIZES_IN: dict[str, tuple[float, float]] = {
     "1x2": (0.75, 1.5),
     "1x4": (0.75, 3.5),

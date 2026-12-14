@@ -1,6 +1,6 @@
 ---
 name: cadbuildr-frames
-description: How to build welded / structural frames (weldments) with cadbuildr.frames — standard sections (EN 10219 SHS/RHS/CHS, ASTM A500 HSS, angle, UPN, IPE, HEA, AISC W, bar, lumber) swept along a skeleton of centre lines, miter / butt / coped corners, gussets, end caps, bolt-hole rows, cut list, weight and stock plan, member anchors/interfaces to mate parts onto a frame, ready-made parametric frames (table/workbench, shelving, ladder/chassis, gate), tube end prep (true saddle copes, mitres, weld-prep bevels), weld metadata (ISO 2553 symbols, weld lengths in the BOM), saw angles in the cut list, anchor-bolt base plates, gussets, end caps, a simple-span UDL load check, and the connector hook for joint hardware.
+description: How to build welded / structural frames (weldments) with cadbuildr.frames — standard sections (EN 10219 SHS/RHS/CHS, ASTM A500 HSS, angle, UPN, IPE, HEA, AISC W, bar, lumber) swept along a skeleton of centre lines, miter / butt / coped corners, gussets, end caps, bolt-hole rows, cut list, weight and stock plan, member anchors/interfaces to mate parts onto a frame, ready-made parametric frames (table/workbench, shelving, ladder/chassis, gate), the connector hook for joint hardware, and aluminium T-slot (80/20, 2020 / 20 mm system, Bosch Rexroth, item) framing with cadbuildr.frames.tslot — box / table / rectangle frames, TSlotFrame on a skeleton, catalog profiles and connector part numbers, feet / casters, doors, projects, TSlot interfaces + connect, BOM / CSV / quote, check() and the errors it raises.
 ---
 
 # cadbuildr-frames
@@ -12,8 +12,8 @@ the library sweeps every member, trims the corners and reports the cut
 list. **Never extrude, position, trim or `translate()` tubes by hand** —
 lay the skeleton out where the frame belongs. Each member is its own `Part`
 inside the frame `Assembly`, placed by a joint, so BOMs and exports see
-real cut pieces. For aluminium T-slot (80/20) framing use `cadbuildr-tslot`,
-which is built on this library.
+real cut pieces. For aluminium T-slot (80/20) framing use `cadbuildr.frames.tslot`
+(section below, formerly `cadbuildr-tslot`), which is built on this library.
 
 ## Fastest path: a parametric frame
 
@@ -162,72 +162,142 @@ wider than its host, an arc that would need cutting back, a gusset on
 something that is not a two-member corner, a profile list of the wrong
 length, a hole running off its member / face, a shelf outside the legs.
 Not supported yet: T-junctions onto arcs, mitering two non-tangent arcs,
-weld beads, tube corner radii, holes on bent members.
+weld beads, holes on bent members.
 
-## Welded / fabricated frames
+## T-slot framing: `cadbuildr.frames.tslot`
 
-### Tube end prep (`PreparedTube`, `FrameMember.cope` / `.bevel`)
+Formerly the `cadbuildr-tslot` package (`from cadbuildr import tslot`
+still works for one release, with a DeprecationWarning). Library item ids
+are `frames.tslot:<Class>` (`frames.tslot:TSlotBox`).
 
-```python
-from cadbuildr.frames import PreparedTube, cope_template_svg
-
-post = PreparedTube(section="CHS 42.4x3.2", length=900, end_a="cope",
-                    cope_host="CHS 48.3x3.2", cope_angle=90, cope_offset=0)
-brace = PreparedTube(section="CHS 33.7x2.6", length=600, end_a="cope", end_b="cope",
-                     cope_host="CHS 60.3x3.2", cope_angle=45)
-rail = PreparedTube(section="SHS 40x40x3", length=600, end_a="miter", end_b="miter",
-                    miter_a=45, miter_b=45)              # miter_axis="u" tilts the cut
-spool = PreparedTube(section="CHS 114.3x4", end_a="bevel", bevel_angle=37.5, root_face=1.6)
-post.cut_length, post.saw_angle("start"), post.welds, post.cope_template()
-open("cope.svg", "w").write(cope_template_svg(42.4, 48.3, 90))   # 1:1 wrap template
-```
-
-- `length` is node to node (host axis / mitre plane / square end).
-- Copes subtract the host's outer profile extruded along the host axis: the
-  exact saddle (round host) or a plane (SHS/RHS host). Inside a `Frame`,
-  `corner="coped"` does the same at every butted node.
-- Errors: `CopeError` (branch wider than host, angle < 15 deg, stub left),
-  `BevelError` (root face >= wall, end not square), `EndPrepError`.
-
-### Welds, cut list, BOM
+T-slot framing from catalog data on top of `cadbuildr.foundation` +
+the frames above. You give sizes and a profile; the library cuts the
+members, places the hardware and writes the BOM. Never position extrusions,
+brackets, nuts or feet by hand.
 
 ```python
-frame.cut_list_table()    # Saw 1 / Saw 2 columns: "45.0", "0.0/30.0b" (mitre/bevel), "cope"
-frame.welds()             # [Weld(joint, parts, kind, length, throat, runs, symbol)]
-frame.weld_table()        # ISO 2553 designations "a3 ◺ (all round) < 135 / ISO 5817-C"
-frame.bom_table()         # members + plates + weld rows; last row = total weld length
-frame.welds(throat=4)     # override the default throat a = 0.7 t_min (>= 3 mm)
-Frame(..., welded=False)  # bolted frames: no welds
+from cadbuildr.foundation import show
+from cadbuildr.frames import tslot
 ```
 
-Weld BOM lines go to `cadbuildr-bom` automatically when it is installed
-(`frame.refresh_bom_lines()` after welding more parts on, e.g. `frame.feet`
-with `plate.welded_to = leg`).
+### Pick the entry point
 
-### Load check (`__checks__`, never override `check()`)
+1. **A box, a table or a flat frame** — one line, OUTER dimensions in mm
+   (X, Y, Z; standing on z = 0, feet not included):
+   - `tslot.table(800, 500, 750, series="1010")` — 4 legs + top rails,
+     corner brackets, capped feet. Options: `joints=`, `shelf_height=`,
+     `top_thickness=`, `end_caps=`, `feet="leveling" | "caster"`.
+   - `tslot.box(600, 400, 300, series="1515", joints="anchor")` — 12 members.
+   - `tslot.rectangle_frame(500, 700, series="1010", cross_members=1)` — flat
+     in XY (a base, a door, a panel frame).
+   The classes `TSlotTable`, `TSlotBox`, `TSlotRectangle` take the same
+   arguments (they are the library configurables the viewer edits).
+2. **A whole project** — `tslot.Workbench(1500, 750, 900, series="1515")`,
+   `tslot.Enclosure(500, 500, 550, series="B20-2020", door_angle=30)` (door on
+   a revolute joint), `tslot.PrinterFrame(400, 400, 450, gantry_height=380)`.
+   `project.bom_table()`, `project.check()`, `project.main_frame`.
+3. **Any other shape** — `tslot.TSlotFrame(skeleton, profile="1010",
+   joints="corner_bracket")` with a `cadbuildr.frames` skeleton
+   (`Line3D`, `rectangle`, `polyline`, `box_edges`) on the profiles' CENTRE
+   LINES. Vertical members run through; others butt onto their faces.
+4. **One piece** — `tslot.extrusion("1515", 600)`, `tslot.part("4119")`,
+   `tslot.TNut("3382")`, `tslot.CornerBracket("B20-BRACKET-2020")`,
+   `tslot.LevelingFoot("M8")`, `tslot.Caster("75", "M8")`, `tslot.Hinge("30")`,
+   `tslot.DoorHandle("120")`, `tslot.Panel(600, 400, 6)`. `Hinge(size, thread,
+   angle=)` is an assembly (two leaves on a revolute joint); `LevelingFoot`,
+   `Caster`, `DoorHandle` are envelopes (keep-out bodies).
+
+`series=` / `profile=` take a catalog PROFILE part number ("10" is a slot
+series and raises a ValueError naming the profiles to use); the frame's hardware comes
+from that profile's catalog:
+- 80/20 (`"8020"`): `1010 1020 1030 2020` (10 series, inch), `1515 1530
+  1545 3030` (15 series), `20-2020 20-2040 25-2525 30-3030 40-4040 45-4545`
+  (metric). 80/20's `"2020"` is 2 x 2 INCH.
+- Generic 20 mm / 6 mm slot (`"b20"`, the 3D-printer / CNC "2020" world):
+  `B20-2020 B20-2040 B20-2060 B20-2080 B20-4040 B20-4080`. Brackets only
+  (no anchor fasteners): use `joints="corner_bracket"` or `"gusset"`.
+`tslot.all_profiles()` lists them all.
+
+`joints=`: `"anchor"` (hidden anchor fastener + counterbore machining),
+`"corner_bracket"`, `"gusset"`, `"plate"` (L / T joining plates on the free
+outer faces; needs a catalog plate: 10 / 15 series), `"end_fastener"`
+(screw through an access hole into the tapped end; single-cell butting
+profiles only), or `None`. Two end fasteners into one post at the same node
+collide: `check()` reports it, use brackets / plates there. Metric 80/20 series have no
+anchor / 2-hole bracket: use `"gusset"` on 40-4040 or `None`.
+
+### Results
 
 ```python
-frame.apply_udl("member_1", 3.0, span=1500, grade="S235")   # kN/m
-frame.check()             # frames.load.deflection / frames.load.yield errors, or frames.load.ok info
-from cadbuildr.frames import simple_span_udl, load_table, format_load_table
-print(format_load_table(p, load_table(p, [1000, 1500, 2000], grade="S355")))
+print(frame.bom_table())    # part numbers, qty, cut lengths, totals, weight
+rows = frame.bom()          # BomRow(item, category, part_number, description, qty, cut_length, weight)
+print(frame.cut_list_table())
+csv_text = frame.bom_csv()  # also frame.cut_list_csv()
+q = frame.quote({"1010": 12.0, "4119": 4.5}, cut_fee=1.0)  # YOUR prices; extrusions per metre
+print(q.table(), q.missing)
+assert frame.check() == []  # or frame.check(strict=True)
+frame.check(load=500)       # + "deflection" problems (N per horizontal member, or {idx: N})
+r = frame.deflection(3, 500, case="uniform")   # r.deflection, r.allowed, r.ok
+tslot.deflection("1020", span=1000, load=300)  # mm; tslot.max_load(profile, span)
+show(frame)
 ```
 
-delta = 5wL^4/(384EI) vs L/250, sigma = wL^2/(8 W_el) vs f_y. Not checked:
-LTB, shear, local buckling. `SimplySupportedBeam(section, span, udl)` is
-the configurable.
+Call `frame.check()` BEFORE adding the frame to another assembly (projects
+do it for you and `project.check()` returns the result).
 
-### Plates
+### Rules (the code enforces them)
 
-| Class | What |
-|---|---|
-| `AnchorBasePlate(column, width, depth, thickness, anchor, hole, pattern, edge)` | 2/4/6/8 anchors, EN 1090-2 holes, EN 1993-1-8 edge/spacing + washer checks, `top` PlaneFace mates onto a column end |
-| `CornerGusset(leg, width, thickness, inner_radius)` | L-shaped knee plate, true inner radius |
-| `TubeEndCap(section, style="plate"/"inset")` | welded cap; `seat` mates onto a member `end_a`/`end_b` |
-| `TriangularGusset`, `BasePlate` | as before |
+- Members must be perpendicular where they meet, and a butting member must
+  land on a SLOT LINE of the member it meets (1020 faces have two slots, at
+  ±12.7 mm): otherwise `ValueError: ... lands between the slots of ...`.
+- One-liner sizes must exceed twice the profile size.
+- Unknown part numbers / sizes raise `ValueError` listing the valid ones.
+- `check()` problems: `length` (member too short for its counterbores /
+  bracket legs), `fit` (nut / screw too big for the slot, foot stem thread
+  not the profile's end tap), `interference` (hardware collisions, e.g. a
+  panel on capped leg tops — use `table(top_thickness=...)`, which leaves the
+  leg tops uncapped), `catalog` (no end cap listed for a profile).
 
-Sections now carry radii: `standard_profile("L", ...)` (EN 10056-1 r1/r2),
-`"UPN"` (DIN 1026-1, 8 % taper), `"PFC"` (BS EN 10365), IPE/HEA root radii,
-SHS/RHS EN 10219-2 corner radii. `profile.section_properties()` gives
-area, I, W_el. Demos: `examples/welded_workbench.py`,
-`examples/trailer_ladder_frame.py`.
+### Mating your own parts: interfaces + connect
+
+Every slot of an extrusion / frame member is a `TSlot(series, slot)`
+interface (`slot` = nominal opening, mm); ends are `PlaneFace`. Connect, do
+not place by coordinates:
+
+```python
+from cadbuildr.foundation import Assembly
+asm = Assembly()
+rail = tslot.extrusion("B20-2040", 500)
+asm.ground(rail)
+asm.connect(tslot.TNut("B20-TNUT-M5").interface("seat"), rail.interface("slot_right_0"), dx=120)
+asm.connect(tslot.CornerBracket("B20-BRACKET-2020").interface("face_a"), rail.interface("slot_left_0"), dx=250)
+asm.connect(tslot.Panel(400, 150, 4).interface("back"), rail.interface("slot_bottom_0"))
+asm.check()   # only "moves" infos = OK
+```
+
+- T-nuts: `seat` (`TSlotNutSeat`, slides along the slot: `dx`) and
+  `thread` (`NutSeat`). stdlib's 6 mm `TSlotNut` (`slot_seat`) fits
+  `20-2020` and every `B20-*`; a nut of the wrong series raises
+  `IncompatibleInterfaces`.
+- Screws: `under_head` (`ScrewHead`); bracket / plate holes: `ScrewHole`
+  (group `"holes"`).
+- Bracket legs `face_a` / `face_b`, panel `back`, foot / caster `mount`,
+  hinge `leaf_a` / `leaf_b`, handle `mount`: `PlaneFace` (planar on a slot).
+
+### Anchors
+
+Members carry anchors `end_a`, `end_b`, `axis` and `slot_<top|bottom|left|
+right>_<i>` (+Z out of the face, +X along the extrusion).
+`frame.slot_anchor(member_index, "slot_top_0", at=120)` returns an anchor
+`at` mm from the member's `end_a`; `frame.slot_facing(member, (0, -1, 0))`
+names the slot facing a world direction; `frame.slot_anchor_at(member,
+slot, world_point)` slides it level with a point.
+
+### Panels and feet
+
+- `frame.add_panel("top", thickness=6.35)` — faces `top bottom front back
+  left right` of the frame's bounding box (placed by an anchor + rigid
+  joint); listed in the BOM.
+- `frame.add_feet("leveling")` / `add_feet("caster", wheel="75")` — one per
+  downward post end, threaded to the profile's end tap. With the one-liners,
+  pass `feet=` (the bottom ends are then left uncapped).
