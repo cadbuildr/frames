@@ -152,6 +152,7 @@ from .sections import (
     section_properties,
 )
 from .standards import PFC, en10219_corner_radius
+from .skid import DripTray, LiftCheck, LiftingLug, SkidBase, lift_check
 from .welds import (
     ISO_2553_ELEMENTARY,
     Weld,
@@ -177,6 +178,11 @@ TOOLBAR = {
                 "LadderFrame",
                 "GateFrame",
             ],
+        },
+        {
+            "id": "skids",
+            "label": "Skids",
+            "items": ["SkidBase", "LiftingLug", "DripTray"],
         },
         {
             "id": "tubes",
@@ -225,6 +231,11 @@ TOOLBAR = {
 }
 
 __all__ = [
+    "DripTray",
+    "LiftCheck",
+    "LiftingLug",
+    "SkidBase",
+    "lift_check",
     "AISC_W",
     "ALUMINIUM_DENSITY",
     "ASTM_A500_SQUARE",

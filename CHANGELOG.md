@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (2026-12-19)
+
+### Added
+
+- `SkidBase` (welded equipment skid: runners, cross members at stations,
+  lugs, drip tray, cut list, mass, lift check), `LiftingLug` (ASME BTH-1
+  capacities), `DripTray`, `lift_check` / `LiftCheck`; toolbar section
+  "Skids".
+
 ## 0.4.0 (2026-12-14)
 
 `cadbuildr-tslot` moves into this package.
