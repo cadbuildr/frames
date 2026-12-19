@@ -143,6 +143,20 @@ report no `coordinates` issues.
 - `frame.stock_plan(stock_length=6000, kerf=3)` -> `StockPlan` (`.count()`,
   `.utilisation`, `.table()`); `STOCK_LENGTH_20FT` / `_24FT` for US stock.
 
+## Equipment skids
+
+```python
+from cadbuildr.frames import SkidBase
+
+base = SkidBase(length=3600, width=1800, section="UPN160", cross_at=(900, 1600, 2490, 3210),
+                design_mass_kg=1100, sling_angle_deg=60)
+base.cut_list(); base.mass_kg(); base.lift()   # LiftCheck: kN per lug, BTH-1 capacities
+```
+
+Top of steel is z = 0; equipment grounds on it at `mounts()`. Set
+`design_mass_kg` to the loaded mass: `check()` reports `skid.lifting_lug`
+(lug over capacity) and `skid.sling_angle` (slings flatter than 45 deg).
+
 ## Connector hook (joint hardware)
 
 `Frame(..., connector=rule)` is called once per junction before members

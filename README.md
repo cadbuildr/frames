@@ -42,6 +42,7 @@ show(frame)
 | Welded frames | `cadbuildr.frames` | `Frame` sweeps a profile along lines and arcs; miter, butt and coped corners, gussets, end caps, hole rows, cut list, weight and stock plan. Each member is a part you can mate onto. |
 | Profiles and standard sections | `cadbuildr.frames` | Square, rectangular and round tube, bars, angle, channel, I-beam, lumber; EN 10219, ASTM A500, EN 10056, UPN, IPE, HEA and AISC W tables. |
 | Parametric frames | `cadbuildr.frames` | `RectangularFrame`, `TableFrame`, `ShelvingFrame`, `LadderFrame`, `GateFrame`, with member and plate configurables for the viewer. |
+| Equipment skids | `cadbuildr.frames` | `SkidBase`: perimeter runners and cross members at the equipment stations, four `LiftingLug`s checked to ASME BTH-1 for a 4-leg bridle, a `DripTray`; cut list, mass, `mounts()` and `lift()`. |
 | Joint hardware | `cadbuildr.frames` | `ConnectorRule` and `Connection`: add brackets, fasteners or caps at each junction. |
 | T-slot framing | `cadbuildr.frames.tslot` | 80/20, Bosch Rexroth, item and generic 20 mm profiles; connectors with part numbers; boxes, tables, rectangles and doors; linear bearings; BOM, CSV and quote export; stock cut plans and checks. |
 
