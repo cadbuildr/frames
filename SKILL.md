@@ -13,7 +13,7 @@ list. **Never extrude, position, trim or `translate()` tubes by hand** —
 lay the skeleton out where the frame belongs. Each member is its own `Part`
 inside the frame `Assembly`, placed by a joint, so BOMs and exports see
 real cut pieces. For aluminium T-slot (80/20) framing use `cadbuildr.frames.tslot`
-(section below, formerly `cadbuildr-tslot`), which is built on this library.
+(section below: `cadbuildr.frames.tslot`), which is built on this library.
 
 ## Fastest path: a parametric frame
 

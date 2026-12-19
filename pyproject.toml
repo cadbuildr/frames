@@ -46,3 +46,6 @@ Homepage = "https://cadbuildr.com"
 Documentation = "https://documentation.cadbuildr.com"
 Repository = "https://github.com/cadbuildr/frames"
 Changelog = "https://github.com/cadbuildr/frames/blob/master/CHANGELOG.md"
+
+[tool.cadbuildr.project]
+template = "library"
