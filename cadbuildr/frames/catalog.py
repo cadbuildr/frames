@@ -40,6 +40,7 @@ from cadbuildr.foundation.library import Num, OneOf, assembly, part
 
 from .connectors import ConnectorRule
 from .frame import PLATE_COLOR, STEEL_COLOR, EndCap, Frame, FrameMember, Gusset
+from .interfaces import GussetSeat
 from .geometry import Line3D, polyline, rectangle
 from .layout import solve_layout
 from .profiles import Profile
@@ -571,6 +572,10 @@ class TriangularGusset(Part):
         self.add_anchor(make_anchor("corner", (0.0, 0.0, 0.0)))
         face = self.add_anchor(make_anchor("face", (0.0, 0.0, float(thickness))))
         self.add_interface(PlaneFace(name="gusset"), face)
+        gusset_seat = self.add_anchor(
+            make_anchor("gusset_seat", (0.0, 0.0, float(thickness)))
+        )
+        self.add_interface(GussetSeat(), gusset_seat)
         self.size, self.thickness = size, thickness
         self.paint(PLATE_COLOR)
 

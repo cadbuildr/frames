@@ -53,6 +53,11 @@ from cadbuildr.foundation.interfaces import (
 )
 from cadbuildr.foundation.library import OneOf
 from cadbuildr.frames._library import part  # ids frames.tslot:<Class>
+from cadbuildr.frames.interfaces import (
+    EndCap as EndCapInterface,
+    GussetSeat,
+    TSlotNut,
+)
 from cadbuildr.foundation.math_utils import rotation_matrix_to_quaternion
 
 from .fastener_data import thread_data
@@ -324,6 +329,15 @@ class TNut(Connector):
         # its TSlotNutSeat connects to a profile's TSlot (planar: slide dx).
         self.add_anchor(make_anchor("seat", (0.0, 0.0, 0.0)))
         self.add_interface(TSlotNutSeat(slot=round(series.opening, 2)), "seat")
+        self.add_anchor(make_anchor("tslot_nut", (0.0, 0.0, 0.0)))
+        self.add_interface(
+            TSlotNut(
+                slot=round(series.opening, 2),
+                series=series.series,
+                thread=spec.thread,
+            ),
+            "tslot_nut",
+        )
         # ``thread``: the nut's top face under the lips, where a screw ends.
         self.add_anchor(make_anchor("thread", (0.0, 0.0, -lip)))
         self.add_interface(NutSeat(size=spec.thread), "thread")
@@ -464,6 +478,11 @@ class CornerBracket(Connector):
         # the legs' outer faces sit on profile faces (TSlot <-> PlaneFace)
         self.add_interface(PlaneFace(name="bracket_leg"), "face_a")
         self.add_interface(PlaneFace(name="bracket_leg"), "face_b")
+        gusset_iface = GussetSeat(series=spec.series or None)
+        self.add_anchor(make_anchor("gusset_a", (0.0, 0.0, 0.0), z_axis=(0, 0, -1)))
+        self.add_anchor(make_anchor("gusset_b", (0.0, 0.0, 0.0), z_axis=(-1, 0, 0)))
+        self.add_interface(gusset_iface, "gusset_a")
+        self.add_interface(gusset_iface, "gusset_b")
         self.paint(BRACKET_COLOR)
 
 
@@ -630,6 +649,15 @@ class EndCap(Connector):
                 self.cylinder((0, u, v), (1, 0, 0), plug_r, -2.5 * t, 0.0)
         self.add_anchor(make_anchor("seat", (0.0, 0.0, 0.0), z_axis=(-1, 0, 0)))
         self.add_interface(PlaneFace(name="end_cap"), "seat")
+        self.add_anchor(make_anchor("end_cap", (0.0, 0.0, 0.0), z_axis=(-1, 0, 0)))
+        self.add_interface(
+            EndCapInterface(
+                width=round(W, 3),
+                height=round(H, 3),
+                series=spec.series or None,
+            ),
+            "end_cap",
+        )
         self.paint(CAP_COLOR)
 
 

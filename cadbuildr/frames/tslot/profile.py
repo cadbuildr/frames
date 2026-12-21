@@ -32,6 +32,7 @@ from cadbuildr.foundation import (
 from cadbuildr.foundation.interfaces import PlaneFace, TSlot
 from cadbuildr.foundation.library import Color, Num, OneOf
 from cadbuildr.frames._library import part as library_part  # ids frames.tslot:<Class>
+from cadbuildr.frames.interfaces import ExtrusionEnd, TSlotChannel
 from cadbuildr.frames.profiles import Profile
 
 from .catalog import (
@@ -192,7 +193,23 @@ def add_tslot_anchors(part: Part, profile: TSlotProfile, x0: float, x1: float) -
     part.add_anchor(make_anchor("axis", (x0, 0.0, 0.0), z_axis=(1.0, 0.0, 0.0)))
     add_interface_once(part, PlaneFace(name="profile_end"), "end_a")
     add_interface_once(part, PlaneFace(name="profile_end"), "end_b")
+    end_iface = ExtrusionEnd(
+        width=round(profile.spec.width, 3),
+        height=round(profile.spec.height, 3),
+        series=profile.series.series,
+    )
+    end_a_ch = part.add_anchor(
+        make_anchor("extrusion_end_a", (x0, 0.0, 0.0), z_axis=(-1.0, 0.0, 0.0))
+    )
+    end_b_ch = part.add_anchor(
+        make_anchor("extrusion_end_b", (x1, 0.0, 0.0), z_axis=(1.0, 0.0, 0.0))
+    )
+    add_interface_once(part, end_iface, end_a_ch)
+    add_interface_once(part, end_iface, end_b_ch)
     iface = slot_interface(profile)
+    chan_iface = TSlotChannel(
+        slot=round(profile.series.opening, 2), series=profile.series.series
+    )
     for s in profile.slots:
         (u, v), (nu, nv) = s.center, s.normal
         anchor = make_anchor(
@@ -200,6 +217,14 @@ def add_tslot_anchors(part: Part, profile: TSlotProfile, x0: float, x1: float) -
         )
         part.add_anchor(anchor)
         add_interface_once(part, iface, anchor)
+        ch_anchor = make_anchor(
+            f"channel_{s.name}",
+            (x0, u, v),
+            z_axis=(0.0, nu, nv),
+            x_axis=(1.0, 0.0, 0.0),
+        )
+        part.add_anchor(ch_anchor)
+        add_interface_once(part, chan_iface, ch_anchor)
     part.tslot_profile = profile  # type: ignore[attr-defined]
     part.slot_names = [s.name for s in profile.slots]  # type: ignore[attr-defined]
 

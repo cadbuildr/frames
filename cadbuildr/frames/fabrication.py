@@ -46,6 +46,7 @@ from .end_prep import (
     profile_wall,
 )
 from .frame import PLATE_COLOR, STEEL_COLOR, FrameMember
+from .interfaces import EndCap as EndCapInterface, GussetSeat
 from .geometry import Line3D
 from .layout import solve_layout
 from .profiles import RectTube, RoundBar, RoundTube
@@ -544,6 +545,10 @@ class CornerGusset(Part):
         self.add_anchor(make_anchor("corner", (0.0, 0.0, 0.0)))
         face = self.add_anchor(make_anchor("face", (0.0, 0.0, float(thickness))))
         self.add_interface(PlaneFace(name="gusset"), face)
+        gusset_seat = self.add_anchor(
+            make_anchor("gusset_seat", (0.0, 0.0, float(thickness)))
+        )
+        self.add_interface(GussetSeat(), gusset_seat)
         self.leg, self.width, self.thickness = float(leg), float(width), float(thickness)
         self.area = polygon_properties(densify(self.loop)).area
         self.mass_kg = self.area * thickness * 7850e-9
@@ -631,6 +636,12 @@ class TubeEndCap(Part):
             raise ValueError(f"style must be plate or inset, got {style!r}")
         seat = self.add_anchor(make_anchor("seat", (0.0, 0.0, 0.0), z_down=True))
         self.add_interface(PlaneFace(name="end"), seat)
+        cap_w = prof.diameter if isinstance(prof, RoundTube) else prof.width
+        cap_h = prof.diameter if isinstance(prof, RoundTube) else prof.height
+        end_cap = self.add_anchor(make_anchor("end_cap", (0.0, 0.0, 0.0), z_down=True))
+        self.add_interface(
+            EndCapInterface(width=round(cap_w, 3), height=round(cap_h, 3)), end_cap
+        )
         self.section, self.style, self.thickness = prof, style, float(thickness)
         self.designation = f"End cap {prof.designation} {style} t{thickness:g}"
         self.mass_kg = self.area * thickness * 7850e-9

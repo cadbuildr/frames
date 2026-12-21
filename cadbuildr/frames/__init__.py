@@ -14,6 +14,14 @@ the library manifest (``python -m cadbuildr.foundation.library manifest
 cadbuildr.frames``).
 """
 
+from . import interfaces
+from .interfaces import (
+    EndCap as EndCapInterface,
+    ExtrusionEnd,
+    GussetSeat,
+    TSlotChannel,
+    TSlotNut,
+)
 from .connectors import Connection, ConnectorRule, Placed
 from .cut_list import CutListItem
 from .frame import (
@@ -256,7 +264,9 @@ __all__ = [
     "EN10219_RHS",
     "EN10219_SHS",
     "EndCap",
+    "EndCapInterface",
     "EndCapPlate",
+    "ExtrusionEnd",
     "FALLBACK_UP",
     "FAMILIES",
     "FlatBarMember",
@@ -266,6 +276,7 @@ __all__ = [
     "GateFrame",
     "Gusset",
     "GussetPlate",
+    "GussetSeat",
     "HEA",
     "HEAMember",
     "HSSMember",
@@ -305,10 +316,13 @@ __all__ = [
     "SquareTubeMember",
     "StockBar",
     "StockPlan",
+    "TSlotChannel",
+    "TSlotNut",
     "TableFrame",
     "TriangularGusset",
     "UPN",
     "UnknownSectionError",
+    "interfaces",
     "ANCHOR_HOLE_CLEARANCE",
     "AnchorBasePlate",
     "BEVEL_ASME_B16_25",
