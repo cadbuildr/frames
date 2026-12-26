@@ -1,25 +1,29 @@
 ---
 name: cadbuildr-frames
-description: How to build welded / structural frames (weldments) with cadbuildr.frames — standard sections (EN 10219 SHS/RHS/CHS, ASTM A500 HSS, angle, UPN, IPE, HEA, AISC W, bar, lumber) swept along a skeleton of centre lines, miter / butt / coped corners, gussets, end caps, bolt-hole rows, cut list, weight and stock plan, member anchors/interfaces to mate parts onto a frame, ready-made parametric frames (table/workbench, shelving, ladder/chassis, gate), the connector hook for joint hardware, and aluminium T-slot (80/20, 2020 / 20 mm system, Bosch Rexroth, item) framing with cadbuildr.frames.tslot — box / table / rectangle frames, TSlotFrame on a skeleton, catalog profiles and connector part numbers, feet / casters, doors, projects, TSlot interfaces + connect, BOM / CSV / quote, check() and the errors it raises.
+description: "Covers welded/structural frames (tubes, beams, lumber on a centre-line skeleton) and aluminium T-slot framing. Read before building any frame or weldment."
 ---
 
 # cadbuildr-frames
 
-Structural frames as a library on `cadbuildr.foundation` (the Onshape
-Frame / Frame trim / Gusset / End cap / Cut list features). You give a
+Structural frames (weldments) on `cadbuildr.foundation`: you give a
 SKELETON of line / arc segments (the profiles' CENTRE LINES) and a profile;
 the library sweeps every member, trims the corners and reports the cut
-list. **Never extrude, position, trim or `translate()` tubes by hand** —
-lay the skeleton out where the frame belongs. Each member is its own `Part`
-inside the frame `Assembly`, placed by a joint, so BOMs and exports see
-real cut pieces. For aluminium T-slot (80/20) framing use `cadbuildr.frames.tslot`
-(section below: `cadbuildr.frames.tslot`), which is built on this library.
+list. Each member is its own `Part` inside the frame `Assembly`, placed by a
+joint, so BOMs and exports see real cut pieces. Aluminium T-slot (80/20)
+framing lives in `cadbuildr.frames.tslot` (section below).
 
-## Fastest path: a parametric frame
+## Quick start
+
+`pip install cadbuildr-frames`
 
 ```python
 from cadbuildr.foundation import show
-from cadbuildr.frames import TableFrame
+from cadbuildr.frames import (
+    TableFrame, RectangularFrame, ShelvingFrame,   # ready-made frames
+    Frame, Line3D, polyline, rectangle,             # custom skeleton frames
+    standard_profile, EndCap, Gusset, BasePlate,
+)
+from cadbuildr.frames import tslot                  # 80/20, 2020 T-slot
 
 bench = TableFrame(width=1500, depth=700, height=900, section="SHS 40x40x3",
                    shelf_height=150, feet="base_plate")   # or "end_cap" / "none"
@@ -41,6 +45,15 @@ show(bench)
 `"CHS 48.3x3.2"`, `"L50x50x5"`, `"UPN100"`, `"IPE100"`, `"HSS2x2x1/8"`,
 `"Lumber 2x4"`… (`cadbuildr.frames.catalog.SECTIONS` lists the widget
 options). All of them are `Frame`s.
+
+Gotchas:
+- **Never extrude, position, trim or `translate()` tubes by hand**: lay the
+  skeleton out where the frame belongs.
+- The skeleton is the profiles' centre lines, not their outer faces.
+- Mate parts onto members with `connect` on member interfaces, never
+  `add_component(tf=...)`; `frame.check()` should report no `coordinates` issues.
+- Prefer standard sizes (`standard_profile`): real stock, real designations
+  in the cut list. A wrong size raises `UnknownSectionError` listing valid ones.
 
 ## Custom frames: `Frame(skeleton, profile, ...)`
 
@@ -69,31 +82,6 @@ frame = Frame(top + legs, standard_profile("SHS", "40x40x3"), corner="butt",
 - `up=(x, y, z)`: which side the profile's v axis faces (default: the plane
   normal of a planar skeleton, else +Z; posts parallel to up use +X).
 
-## Profiles
-
-Standard sizes (prefer these — real stock, real designations in the cut
-list): `standard_profile(family, size)` with family `SHS`, `RHS`, `CHS`,
-`HSS`, `L`, `UPN`, `IPE`, `HEA`, `W`, `FL` (flat), `RD` (round bar),
-`LUMBER`; or `profile_from_designation("IPE200")`. Tables in
-`cadbuildr.frames.standards` (`EN10219_SHS`, `IPE`, `AISC_W`…). Unknown
-size -> `UnknownSectionError` listing the known ones.
-
-Free dimensions: `SquareTube(size, wall)`, `RectTube(width, height, wall)`,
-`RoundTube(diameter, wall)`, `RoundBar(d)`, `RectBar(w, h)`,
-`Angle(w, h, t)`, `Channel(height, width, web, flange)`,
-`IBeam(height, width, web, flange)`, `Lumber("2x4")`. `u` (first dim) lies
-across the member in the frame's plane, `v` towards `up`. Every profile has
-`area` (mm^2) and `mass_per_m(density)` (kg/m).
-
-## Single members (to mate into your own assembly)
-
-`SquareTubeMember(size="40x40x3", length=1000, hole_count=0, hole_size="M8",
-hole_face="top", hole_margin=50)` — same for `RectTubeMember`,
-`RoundTubeMember`, `HSSMember`, `AngleMember`, `ChannelMember`, `IPEMember`,
-`HEAMember`, `WideFlangeMember`, `FlatBarMember`, `RoundBarMember`,
-`LumberMember`, or `standard_member("IPE", "IPE200", 3000)`. Along +X from
-`end_a` (x=0) to `end_b`.
-
 ## Anchors and interfaces — mate parts onto members
 
 Every member (in a `Frame` or standalone) has, in local coordinates (start
@@ -113,8 +101,6 @@ scene.connect(bracket.interface("seat"), frame.member(0).interface("face_top"))
 ```
 
 `frame.member(i_or_name)`, `frame.members`, `frame.gussets`, `frame.end_caps`.
-Use `connect` / joints, not `add_component(tf=...)`; `frame.check()` should
-report no `coordinates` issues.
 
 ## Holes, plates
 
@@ -157,17 +143,30 @@ Top of steel is z = 0; equipment grounds on it at `mounts()`. Set
 `design_mass_kg` to the loaded mass: `check()` reports `skid.lifting_lug`
 (lug over capacity) and `skid.sling_angle` (slings flatter than 45 deg).
 
-## Connector hook (joint hardware)
+## Profiles: standard sizes and free dimensions
 
-`Frame(..., connector=rule)` is called once per junction before members
-are added: return `Connection(components=[Placed(part, transform)],
-machining=[(end, fn)])` or `None`. Subclass `ConnectorRule` (`connect`,
-optional `choose_through` — e.g. make posts run through — and
-`prepare_member`) or pass a callable `connector(junction)`.
-`Junction.kind` is `free` / `continuous` / `corner` / `tee` / `multi`;
-`junction.through`, `junction.butting`, `junction.ends` (each `JunctionEnd`
-has `member`, `which`, `into`, `basis`, `cut`).
-`basis_transform(junction.node, end.basis)` places hardware at a joint.
+Standard sizes (prefer these — real stock, real designations in the cut
+list): `standard_profile(family, size)` with family `SHS`, `RHS`, `CHS`,
+`HSS`, `L`, `UPN`, `IPE`, `HEA`, `W`, `FL` (flat), `RD` (round bar),
+`LUMBER`; or `profile_from_designation("IPE200")`. Tables in
+`cadbuildr.frames.standards` (`EN10219_SHS`, `IPE`, `AISC_W`…). Unknown
+size -> `UnknownSectionError` listing the known ones.
+
+Free dimensions: `SquareTube(size, wall)`, `RectTube(width, height, wall)`,
+`RoundTube(diameter, wall)`, `RoundBar(d)`, `RectBar(w, h)`,
+`Angle(w, h, t)`, `Channel(height, width, web, flange)`,
+`IBeam(height, width, web, flange)`, `Lumber("2x4")`. `u` (first dim) lies
+across the member in the frame's plane, `v` towards `up`. Every profile has
+`area` (mm^2) and `mass_per_m(density)` (kg/m).
+
+## Single members (to mate into your own assembly)
+
+`SquareTubeMember(size="40x40x3", length=1000, hole_count=0, hole_size="M8",
+hole_face="top", hole_margin=50)` — same for `RectTubeMember`,
+`RoundTubeMember`, `HSSMember`, `AngleMember`, `ChannelMember`, `IPEMember`,
+`HEAMember`, `WideFlangeMember`, `FlatBarMember`, `RoundBarMember`,
+`LumberMember`, or `standard_member("IPE", "IPE200", 3000)`. Along +X from
+`end_a` (x=0) to `end_b`.
 
 ## Errors (it fails loudly, never silently)
 
@@ -315,3 +314,15 @@ slot, world_point)` slides it level with a point.
 - `frame.add_feet("leveling")` / `add_feet("caster", wheel="75")` — one per
   downward post end, threaded to the profile's end tap. With the one-liners,
   pass `feet=` (the bottom ends are then left uncapped).
+
+## Connector hook: custom joint hardware at every junction
+
+`Frame(..., connector=rule)` is called once per junction before members
+are added: return `Connection(components=[Placed(part, transform)],
+machining=[(end, fn)])` or `None`. Subclass `ConnectorRule` (`connect`,
+optional `choose_through` — e.g. make posts run through — and
+`prepare_member`) or pass a callable `connector(junction)`.
+`Junction.kind` is `free` / `continuous` / `corner` / `tee` / `multi`;
+`junction.through`, `junction.butting`, `junction.ends` (each `JunctionEnd`
+has `member`, `which`, `into`, `basis`, `cut`).
+`basis_transform(junction.node, end.basis)` places hardware at a joint.
