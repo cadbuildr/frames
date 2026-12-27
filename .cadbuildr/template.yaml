@@ -1,0 +1,7 @@
+models:
+  showcase:
+    title: Four small frames
+    file: examples/frames_showcase.py
+  workbench:
+    title: Workbench
+    file: examples/workbench.py
